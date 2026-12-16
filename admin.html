@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Control Panel - SMART X 8 Hackathon</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+    <div class="ambient-glow"></div>
+    <div class="ambient-glow-2"></div>
+
+    <!-- Top Admin Status Bar -->
+    <div class="admin-top-bar">
+        <div class="admin-status-indicator">
+            <span class="pulse-dot"></span>
+            <span>ADMINISTRATOR CONSOLE &bull; ALL DETAILS UNLOCKED & ACTIVE</span>
+        </div>
+        <div>
+            <span id="firebaseSyncBadge">NSN CET KARUR &bull; Connecting to Firebase...</span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="admin-header">
+        <div class="admin-brand">
+            <div class="brand-badge">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <div class="admin-title-text">
+                <h1>SMART✘ 𝟖 &bull; ADMIN DASHBOARD</h1>
+
+            </div>
+        </div>
+
+        <div class="admin-actions">
+            <a href="index.html" class="site-link-btn" target="_blank" title="Go to Participant Portal">
+                <i class="fas fa-external-link-alt"></i> Participant Portal
+            </a>
+            <button class="action-header-btn btn-refresh" onclick="refreshDashboard()"
+                title="Sync registrations and payments">
+                <i class="fas fa-rotate"></i> Sync Data
+            </button>
+            <button class="action-header-btn btn-security" onclick="openSecuritySettingsModal()"
+                title="Password & Security Controls">
+                <i class="fas fa-key"></i> Master Password
+            </button>
+            <button class="logout-btn" onclick="logoutAdmin()">
+                <i class="fas fa-right-from-bracket"></i> Logout
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <div class="admin-container">
+        <!-- Dashboard Statistics Cards -->
+        <div class="dashboard-grid">
+            <div class="stat-card">
+                <div class="stat-icon-wrapper icon-green">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-label">Total Registrations</div>
+                <div class="stat-value" id="statTotalReg">0</div>
+                <div class="stat-change" id="statRegSub"></div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon-wrapper icon-blue">
+                    <i class="fas fa-indian-rupee-sign"></i>
+                </div>
+                <div class="stat-label">Total Verified Collections</div>
+                <div class="stat-value" id="statRevenue">₹0</div>
+                <div class="stat-change" id="statRevenueSub"></div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon-wrapper icon-purple">
+                    <i class="fas fa-circle-check"></i>
+                </div>
+                <div class="stat-label">Confirmed & Cleared</div>
+                <div class="stat-value" id="statVerifiedPayments">0</div>
+                <div class="stat-change" id="statPaymentRatio"></div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon-wrapper icon-orange">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-label">Pending Verifications</div>
+                <div class="stat-value" id="statPendingPayments">0</div>
+                <div class="stat-change" id="statPendingSub"></div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="admin-tabs">
+            <button class="tab-btn active" onclick="switchTab('registrations', this)">
+                <i class="fas fa-table-list"></i> All Participant Registrations
+                <span class="badge-count" id="regTabBadge">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('payments', this)">
+                <i class="fas fa-receipt"></i> Payment Verification & UTR Ledger
+                <span class="badge-count" id="payTabBadge">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('analytics', this)">
+                <i class="fas fa-chart-pie"></i> Real-Time Analytics
+            </button>
+            <button class="tab-btn" onclick="switchTab('settings', this)">
+                <i class="fas fa-sliders"></i> Security & Password Settings
+            </button>
+        </div>
+
+        <!-- TAB 1: REGISTRATIONS -->
+        <div id="tab-registrations" class="tab-pane">
+            <div class="export-section">
+                <button class="btn-tool btn-tool-green" onclick="openRegistrationFormModal()">
+                    <i class="fas fa-user-plus"></i> Add Registration
+                </button>
+                <button class="btn-tool btn-tool-purple" onclick="storeAllRegistrationsInFirebase()">
+                    <i class="fas fa-cloud-arrow-up"></i> Store All in Firebase
+                </button>
+                <button class="btn-tool btn-tool-green" onclick="exportRegistrationsCSV()">
+                    <i class="fas fa-file-csv"></i> Download CSV Export
+                </button>
+                <button class="btn-tool btn-tool-purple" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print Full Registration Report
+                </button>
+                <button class="btn-tool btn-tool-purple" onclick="cleanDuplicatesManual()">
+                    <i class="fas fa-broom"></i> Remove Duplicates
+                </button>
+                <button class="btn-tool btn-tool-purple" onclick="seedSampleRecords()">
+                    <i class="fas fa-wand-magic-sparkles"></i> Load Demo Test Records
+                </button>
+                <button class="btn-tool btn-tool-red" onclick="clearAllRegistrations()">
+                    <i class="fas fa-trash-can"></i> Clear All Records
+                </button>
+            </div>
+
+            <div class="filter-section">
+                <div class="filter-group">
+                    <label>Search Registrations</label>
+                    <input type="text" id="regSearch" placeholder="Search by name, email, phone, college, or ID..."
+                        onkeyup="filterRegistrations()">
+                </div>
+                <div class="filter-group">
+                    <label>Filter by Themes</label>
+                    <select id="regTrackFilter" onchange="filterRegistrations()">
+                        <option value="">All Themes (8 Arenas)</option>
+                        <option value="Agentic AI">Agentic AI &amp; Intelligence Applications</option>
+                        <option value="Generative AI">Generative AI &amp; LLMs Applications</option>
+                        <option value="AI Software">AI-Powered Software Engineering</option>
+                        <option value="Data Intelligence">Data Intelligence And Predictive Analytics</option>
+                        <option value="Smart Digital">Smart Digital India</option>
+                        <option value="EdTech">EdTech &amp; Student Intelligence</option>
+                        <option value="Climate Tech">Climate Tech &amp; Sustainability Software</option>
+                        <option value="Open Innovation">Open Innovation</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Payment / Reg Status</label>
+                    <select id="regStatusFilter" onchange="filterRegistrations()">
+                        <option value="">All Statuses</option>
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Verified">Verified</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; margin-top: 18px;">
+                    <button class="btn-tool btn-tool-green" onclick="filterRegistrations()">
+                        <i class="fas fa-filter"></i> Apply
+                    </button>
+                    <label
+                        style="display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-secondary); cursor: pointer; user-select: none;">
+                        <input type="checkbox" id="regUniqueOnly" onchange="filterRegistrations()" checked
+                            style="accent-color: var(--primary-green); width: 16px; height: 16px;">
+                        <span>Unique Only</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Reg ID</th>
+                            <th>Lead Participant</th>
+                            <th>Contact & College</th>
+                            <th>Track</th>
+                            <th>Team Size</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date & Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="registrationsTbody">
+                        <!-- Dynamically populated -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: PAYMENTS & UTR LEDGER -->
+        <div id="tab-payments" class="tab-pane hidden">
+            <div class="export-section">
+                <button class="btn-tool btn-tool-green" onclick="exportPaymentsCSV()">
+                    <i class="fas fa-download"></i> Export Payment Ledger (CSV)
+                </button>
+                <button class="btn-tool btn-tool-purple" onclick="seedSampleRecords()">
+                    <i class="fas fa-wand-magic-sparkles"></i> Load Sample Verified Payments
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Transaction ID</th>
+                            <th>Participant Name</th>
+                            <th>12-Digit Bank UTR / Ref</th>
+                            <th>Method</th>
+                            <th>Amount Paid</th>
+                            <th>Gateway Status</th>
+                            <th>Clearing Timestamp</th>
+                            <th>Payment Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="paymentsTbody">
+                        <!-- Dynamically populated -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 3: ANALYTICS -->
+        <div id="tab-analytics" class="tab-pane hidden">
+            <div class="analytics-grid">
+                <div class="chart-box">
+                    <div class="chart-title">
+                        <span><i class="fas fa-laptop-code"></i> Innovation Themes Distribution</span>
+                        <span id="chartTrackTotal" style="font-size: 12px; color: var(--text-secondary);">0 total</span>
+                    </div>
+                    <div id="trackDistributionBars"></div>
+                </div>
+
+                <div class="chart-box">
+                    <div class="chart-title">
+                        <span><i class="fas fa-credit-card"></i> Payment Channel Share</span>
+                        <span id="chartPayTotal" style="font-size: 12px; color: var(--text-secondary);">0 total</span>
+                    </div>
+                    <div id="paymentDistributionBars"></div>
+                </div>
+
+                <div class="chart-box">
+                    <div class="chart-title">
+                        <span><i class="fas fa-users-viewfinder"></i> Team Size Breakdown</span>
+                        <span id="chartTeamTotal" style="font-size: 12px; color: var(--text-secondary);">0 total</span>
+                    </div>
+                    <div id="teamDistributionBars"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: SETTINGS & PASSWORD -->
+        <div id="tab-settings" class="tab-pane hidden">
+            <div class="settings-card">
+                <h3><i class="fas fa-key"></i> Master Password Management</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">
+                    Current Master Password: <code>smartx8@2026</code> (or custom saved). Update below if desired.
+                </p>
+                <form onsubmit="handlePasswordChange(event)">
+                    <div class="filter-group" style="margin-bottom: 16px;">
+                        <label>Current Master Password</label>
+                        <input type="password" id="currentPassInput" required placeholder="Enter current password">
+                    </div>
+                    <div class="filter-group" style="margin-bottom: 16px;">
+                        <label>New Master Password</label>
+                        <input type="password" id="newPassInput" minlength="6" required
+                            placeholder="Enter new strong password">
+                    </div>
+                    <div class="filter-group" style="margin-bottom: 20px;">
+                        <label>Confirm New Password</label>
+                        <input type="password" id="confirmPassInput" minlength="6" required
+                            placeholder="Re-enter new password">
+                    </div>
+                    <button type="submit" class="btn-tool btn-tool-green">
+                        <i class="fas fa-floppy-disk"></i> Save New Password
+                    </button>
+                </form>
+            </div>
+
+            <div class="settings-card">
+                <h3><i class="fas fa-sliders"></i> Hackathon Event Configuration</h3>
+                <div style="display: grid; gap: 14px;">
+                    <div class="filter-group">
+                        <label>Event Name</label>
+                        <input type="text" value="SMART X 8 - 8-Hour AI & Innovation Challenge" readonly>
+                    </div>
+                    <div class="filter-group">
+                        <label>Base Fee per Head (₹)</label>
+                        <input type="number" id="cfgBaseFee" value="300" readonly>
+                    </div>
+                    <div class="filter-group">
+                        <label>Official Receiving UPI ID</label>
+                        <input type="text" id="cfgUpiId" value="arurajesh1980@okhdfcbank" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAIL / DOSSIER / RECEIPT MODAL -->
+    <div class="modal" id="detailsModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeDetailsModal()">&times;</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="toast-msg">
+        <i class="fas fa-check-circle" style="color: var(--primary-green);"></i>
+        <span id="toastMsgText">Notification message</span>
+    </div>
+
+    <script type="module" src="firebase-init.js"></script>
+    <script src="backend.js"></script>
+    <script>
+        // ====================================================
+        // STATE & INITIALIZATION
+        // ====================================================
+        let registrations = [];
+
+        function getStoredAdminPassword() {
+            return window.SmartXBackend ? SmartXBackend.getStoredPassword() : (localStorage.getItem('smartx8_admin_password') || 'smartx8@2026');
+        }
+
+        function getInitialSampleData() {
+            return window.SmartXBackend ? SmartXBackend.getAll(false).registrations : [
+                {
+                    registrationId: 'SMARTX8-2026-A101',
+                    fullname: 'Karthik Raja S',
+                    email: 'karthik.ai@gmail.com',
+                    phone: '+91 9842155678',
+                    college: 'NSN CET Karur',
+                    year: '3rd Year',
+                    track: 'Agentic AI',
+                    teamsize: '2 Members',
+                    teamMembers: 'Siva K (3rd Year, AI&DS)',
+                    amount: 600,
+                    paymentMethod: 'upi',
+                    utrNumber: '425918736452',
+                    transactionId: 'TXN-UPI-89214',
+                    status: 'Confirmed',
+                    timestamp: '22/09/2026, 05:40:12'
+                },
+                {
+                    registrationId: 'SMARTX8-2026-B204',
+                    fullname: 'Priya Dharshini M',
+                    email: 'priya.ds@kongu.edu',
+                    phone: '+91 9443218765',
+                    college: 'Kongu Engineering College',
+                    year: '4th Year',
+                    track: 'Generative AI',
+                    teamsize: 'Individual',
+                    teamMembers: '',
+                    amount: 300,
+                    paymentMethod: 'card',
+                    utrNumber: '528194726154',
+                    transactionId: 'TXN-CARD-77412',
+                    status: 'Confirmed',
+                    timestamp: '22/09/2026, 05:41:30'
+                },
+                {
+                    registrationId: 'SMARTX8-2026-C309',
+                    fullname: 'Arun Kumar V',
+                    email: 'arun.innovator@psgtech.ac.in',
+                    phone: '+91 9840192837',
+                    college: 'PSG Tech Coimbatore',
+                    year: '2nd Year',
+                    track: 'Climate Tech',
+                    teamsize: '4 Members',
+                    teamMembers: 'Deepak R, Naveen M, Praveen S',
+                    amount: 1200,
+                    paymentMethod: 'upi',
+                    utrNumber: '491827364512',
+                    transactionId: 'TXN-UPI-61298',
+                    status: 'Confirmed',
+                    timestamp: '22/09/2026, 05:42:45'
+                }
+            ];
+        }
+
+        function loadRegistrationsData() {
+            try {
+                if (window.SmartXBackend) {
+                    const result = SmartXBackend.getAll(true);
+                    registrations = result.registrations || [];
+                    if (result.duplicatesRemoved > 0) {
+                        setTimeout(() => {
+                            showToast(`Database cleaned: ${result.duplicatesRemoved} duplicate participant record(s) merged!`);
+                        }, 600);
+                    }
+                } else {
+                    const stored = localStorage.getItem('hackathonRegistrations');
+                    if (stored !== null) {
+                        registrations = JSON.parse(stored) || [];
+                    } else {
+                        registrations = [];
+                    }
+                }
+            } catch (err) {
+                console.error('Error loading registrations:', err);
+                registrations = [];
+            }
+        }
+
+        let cloudSyncStarted = false;
+
+        function updateFirebaseSyncBadge(status, detail) {
+            const badge = document.getElementById('firebaseSyncBadge');
+            if (!badge) return;
+            if (status === 'connected') {
+                badge.textContent = `NSN CET KARUR • Firebase Cloud Connected (${detail || 'smartx8-2027'})`;
+                badge.style.color = 'var(--primary-green)';
+            } else if (status === 'connecting') {
+                badge.textContent = 'NSN CET KARUR • Connecting to Firebase...';
+                badge.style.color = 'var(--accent-blue)';
+            } else if (status === 'error') {
+                badge.textContent = 'NSN CET KARUR • Local Cache Active (Check Firestore Rules)';
+                badge.style.color = 'var(--warning)';
+            } else {
+                badge.textContent = 'NSN CET KARUR • Master Database Synchronized (Local)';
+                badge.style.color = 'var(--text-secondary)';
+            }
+        }
+
+        function getSafeAmount(reg) {
+            if (!reg || reg.amount === undefined || reg.amount === null || reg.amount === '') return 300;
+            const n = Number(reg.amount);
+            return Number.isFinite(n) && n >= 0 ? n : 300;
+        }
+
+        function escapeJsAttr(str) {
+            return escapeHtml(String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+        }
+
+        function renderAllDashboardViews() {
+            try {
+                updateStatistics();
+                filterRegistrations();
+                renderPaymentsTable(registrations);
+                renderAnalytics(registrations);
+            } catch (err) {
+                console.error('Error rendering dashboard views:', err);
+            }
+        }
+
+        function startCloudRealtimeSync() {
+            if (cloudSyncStarted || !window.SmartXBackend || typeof SmartXBackend.subscribeCloud !== 'function') {
+                return;
+            }
+            cloudSyncStarted = true;
+            try {
+                SmartXBackend.subscribeCloud(
+                    (cloudRegistrations) => {
+                        registrations = cloudRegistrations || [];
+                        renderAllDashboardViews();
+                    },
+                    (status, detail) => {
+                        updateFirebaseSyncBadge(status, detail);
+                    }
+                );
+            } catch (err) {
+                console.warn('Could not start Firebase realtime sync:', err);
+                updateFirebaseSyncBadge('error', err && err.message);
+            }
+        }
+
+        function initDashboard() {
+            loadRegistrationsData();
+            renderAllDashboardViews();
+            startCloudRealtimeSync();
+        }
+
+        async function refreshDashboard() {
+            if (window.SmartXBackend && typeof SmartXBackend.syncFromCloud === 'function') {
+                const syncResult = await SmartXBackend.syncFromCloud();
+                registrations = syncResult.registrations || [];
+                renderAllDashboardViews();
+                if (syncResult.connected) {
+                    updateFirebaseSyncBadge('connected', 'smartx8-2027');
+                    showToast('All participant & payment records synchronized with Firebase!');
+                    return;
+                }
+                updateFirebaseSyncBadge('error', syncResult.error);
+            } else {
+                loadRegistrationsData();
+                renderAllDashboardViews();
+            }
+            showToast('Local participant & payment records refreshed!');
+        }
+
+        function cleanDuplicatesManual() {
+            if (window.SmartXBackend) {
+                const removed = SmartXBackend.cleanDatabase();
+                loadRegistrationsData();
+                updateStatistics();
+                filterRegistrations();
+                renderPaymentsTable(registrations);
+                renderAnalytics(registrations);
+                if (removed > 0) {
+                    showToast(`Success: Merged and removed ${removed} duplicate record(s)!`);
+                } else {
+                    showToast('Database verified: Zero duplicates found. All records are unique!');
+                }
+            } else {
+                refreshDashboard();
+            }
+        }
+
+        function updateStatistics() {
+            const total = registrations.length;
+            const uniqueList = window.SmartXBackend ? SmartXBackend.deduplicate(registrations) : registrations;
+            const uniqueCount = uniqueList.length;
+            const confirmedRegs = uniqueList.filter(r => r.status === 'Confirmed' || r.status === 'Verified');
+            const totalRev = confirmedRegs.reduce((sum, r) => sum + getSafeAmount(r), 0);
+            const pendingCount = uniqueList.filter(r => r.status === 'Pending' || r.status === 'Pending Verification').length;
+
+            document.getElementById('statTotalReg').textContent = total;
+            const statSub = document.getElementById('statRegSub');
+            if (statSub) {
+                statSub.textContent = `${uniqueCount} unique participants`;
+            }
+            document.getElementById('statRevenue').textContent = '₹' + totalRev.toLocaleString('en-IN');
+            document.getElementById('statVerifiedPayments').textContent = confirmedRegs.length;
+            document.getElementById('statPendingPayments').textContent = pendingCount;
+
+            document.getElementById('regTabBadge').textContent = total;
+            document.getElementById('payTabBadge').textContent = total;
+        }
+
+        // ====================================================
+        // RENDER REGISTRATIONS TABLE
+        // ====================================================
+        function renderRegistrationsTable(list) {
+            const tbody = document.getElementById('registrationsTbody');
+            tbody.innerHTML = '';
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 40px; color: var(--text-secondary);">
+                    <i class="fas fa-folder-open" style="font-size: 32px; margin-bottom: 10px; display:block; color: var(--accent-blue);"></i>
+                    No registrations recorded yet. Submit from Participant Portal or click "Load Demo Test Records".
+                </td></tr>`;
+                return;
+            }
+
+            list.forEach((reg, idx) => {
+                const tr = document.createElement('tr');
+                const isConfirmed = reg.status === 'Confirmed' || reg.status === 'Verified';
+                const badgeClass = isConfirmed ? 'status-confirmed' : 'status-pending';
+                const safeRegIdAttr = escapeJsAttr(reg.registrationId || '');
+
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td><span class="reg-id-badge">${escapeHtml(reg.registrationId || 'SMARTX8-REG')}</span></td>
+                    <td>
+                        <strong>${escapeHtml(reg.fullname || 'Participant')}</strong>
+                        ${reg.teamMembers ? `<div style="font-size: 11px; color: var(--accent-blue); margin-top: 3px; line-height: 1.3;"><i class="fas fa-users"></i> Team: ${escapeHtml(reg.teamMembers)}</div>` : ''}
+                        <small style="color: var(--text-secondary); display: block; margin-top: 2px;">${escapeHtml(reg.year || 'Student')}</small>
+                    </td>
+                    <td>
+                        <i class="fas fa-envelope" style="color: var(--accent-blue);"></i> ${escapeHtml(reg.email || '')}<br>
+                        <i class="fas fa-phone" style="color: var(--primary-green);"></i> ${escapeHtml(reg.phone || '')}<br>
+                        <small style="color: var(--text-secondary);">${escapeHtml(reg.college || 'NSN CET')}</small>
+                    </td>
+                    <td><strong style="color: var(--accent-purple);">${escapeHtml(reg.track || 'Agentic AI')}</strong></td>
+                    <td>${escapeHtml(reg.teamsize || 'Individual')}</td>
+                    <td><strong style="color: var(--primary-green);">₹${getSafeAmount(reg)}</strong></td>
+                    <td><span class="status-badge ${badgeClass}">${escapeHtml(reg.status || 'Confirmed')}</span></td>
+                    <td><small>${escapeHtml(reg.timestamp || 'Recent')}</small></td>
+                    <td>
+                        <div class="tbl-actions">
+                            <button class="tbl-btn tbl-btn-view" onclick="viewRegistrationModal('${safeRegIdAttr}')" title="View Full Details">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                            <button class="tbl-btn tbl-btn-verify" onclick="openRegistrationFormModal('${safeRegIdAttr}')" title="Edit & Save to Firebase">
+                                <i class="fas fa-pen"></i> Edit
+                            </button>
+                            <button class="tbl-btn tbl-btn-del" onclick="deleteRegistration('${safeRegIdAttr}')" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ====================================================
+        // RENDER PAYMENTS LEDGER
+        // ====================================================
+        function renderPaymentsTable(list) {
+            const tbody = document.getElementById('paymentsTbody');
+            tbody.innerHTML = '';
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 40px; color: var(--text-secondary);">
+                    No payment transactions on record.
+                </td></tr>`;
+                return;
+            }
+
+            list.forEach((reg, idx) => {
+                const tr = document.createElement('tr');
+                const txnId = reg.transactionId || ('TXN-SMARTX8-' + (reg.registrationId ? reg.registrationId.slice(-6) : '8429'));
+                const utr = reg.utrNumber || reg.paymentRef || 'Pending';
+                const isVerified = reg.status === 'Confirmed' || reg.status === 'Verified';
+                const safeRegIdAttr = escapeJsAttr(reg.registrationId || '');
+
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td><span class="reg-id-badge">${escapeHtml(txnId)}</span></td>
+                    <td>
+                        <strong>${escapeHtml(reg.fullname || 'Participant')}</strong><br>
+                        <small style="color: var(--text-secondary);">${escapeHtml(reg.email || '')}</small>
+                    </td>
+                    <td><code style="color: var(--primary-green); font-weight:700; font-size:13px;">${escapeHtml(utr)}</code></td>
+                    <td><strong style="text-transform: uppercase;">${escapeHtml(reg.paymentMethod || 'UPI')}</strong></td>
+                    <td><strong style="color: var(--accent-blue); font-size: 15px;">₹${getSafeAmount(reg)}</strong></td>
+                    <td>
+                        <span class="status-badge ${isVerified ? 'status-confirmed' : 'status-pending'}">
+                            <i class="fas ${isVerified ? 'fa-check-circle' : 'fa-clock'}"></i>
+                            ${isVerified ? 'CLEARED' : 'PENDING'}
+                        </span>
+                    </td>
+                    <td><small>${escapeHtml(reg.timestamp || 'Recent')}</small></td>
+                    <td>
+                        <div class="tbl-actions">
+                            <button class="tbl-btn tbl-btn-view" onclick="viewReceiptModal('${safeRegIdAttr}')" title="View Receipt">
+                                <i class="fas fa-receipt"></i> Receipt
+                            </button>
+                            ${!isVerified ? `
+                            <button class="tbl-btn tbl-btn-verify" onclick="verifyRegistrationPayment('${safeRegIdAttr}')" title="Approve Payment">
+                                <i class="fas fa-check"></i> Approve
+                            </button>` : `
+                            <button class="tbl-btn tbl-btn-verify" style="opacity: 0.6;" disabled title="Verified">
+                                <i class="fas fa-check-double"></i> Verified
+                            </button>`}
+                            <button class="tbl-btn tbl-btn-del" onclick="deleteRegistration('${safeRegIdAttr}')" title="Delete Transaction">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ====================================================
+        // FILTERING & ANALYTICS
+        // ====================================================
+        function filterRegistrations() {
+            const query = (document.getElementById('regSearch').value || '').toLowerCase().trim();
+            const track = document.getElementById('regTrackFilter').value;
+            const status = document.getElementById('regStatusFilter').value;
+            const uniqueOnlyEl = document.getElementById('regUniqueOnly');
+            const uniqueOnly = uniqueOnlyEl ? uniqueOnlyEl.checked : true;
+
+            let sourceList = registrations;
+            if (uniqueOnly && window.SmartXBackend) {
+                sourceList = SmartXBackend.deduplicate(registrations);
+            }
+
+            const filtered = sourceList.filter(r => {
+                const matchQuery = !query ||
+                    (r.fullname && r.fullname.toLowerCase().includes(query)) ||
+                    (r.email && r.email.toLowerCase().includes(query)) ||
+                    (r.phone && r.phone.includes(query)) ||
+                    (r.registrationId && r.registrationId.toLowerCase().includes(query)) ||
+                    (r.college && r.college.toLowerCase().includes(query)) ||
+                    (r.teamMembers && r.teamMembers.toLowerCase().includes(query));
+
+                const matchTrack = !track || r.track === track;
+                const matchStatus = !status || r.status === status;
+
+                return matchQuery && matchTrack && matchStatus;
+            });
+
+            renderRegistrationsTable(filtered);
+        }
+
+        function renderAnalytics(list) {
+            const total = list.length || 1;
+            const tracks = {};
+            const payments = {};
+            const teams = {};
+
+            list.forEach(r => {
+                tracks[r.track || 'Agentic AI'] = (tracks[r.track || 'Agentic AI'] || 0) + 1;
+                payments[r.paymentMethod || 'upi'] = (payments[r.paymentMethod || 'upi'] || 0) + 1;
+                teams[r.teamsize || 'Individual'] = (teams[r.teamsize || 'Individual'] || 0) + 1;
+            });
+
+            document.getElementById('chartTrackTotal').textContent = `${list.length} Registrations`;
+            document.getElementById('chartPayTotal').textContent = `${list.length} Transactions`;
+            document.getElementById('chartTeamTotal').textContent = `${list.length} Teams`;
+
+            const trackBars = document.getElementById('trackDistributionBars');
+            trackBars.innerHTML = Object.entries(tracks).map(([trk, cnt]) => {
+                const pct = Math.round((cnt / total) * 100);
+                return `
+                    <div class="chart-bar">
+                        <div class="bar-label-group">
+                            <span>${trk}</span>
+                            <strong>${cnt} (${pct}%)</strong>
+                        </div>
+                        <div class="bar-outer">
+                            <div class="bar-fill" style="width: ${pct}%;"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No data recorded yet.</p>';
+
+            const payBars = document.getElementById('paymentDistributionBars');
+            payBars.innerHTML = Object.entries(payments).map(([method, cnt]) => {
+                const pct = Math.round((cnt / total) * 100);
+                return `
+                    <div class="chart-bar">
+                        <div class="bar-label-group">
+                            <span style="text-transform: uppercase;">${method}</span>
+                            <strong>${cnt} (${pct}%)</strong>
+                        </div>
+                        <div class="bar-outer">
+                            <div class="bar-fill" style="width: ${pct}%; background: var(--gradient-2);"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No payment data recorded.</p>';
+
+            const teamBars = document.getElementById('teamDistributionBars');
+            teamBars.innerHTML = Object.entries(teams).map(([team, cnt]) => {
+                const pct = Math.round((cnt / total) * 100);
+                return `
+                    <div class="chart-bar">
+                        <div class="bar-label-group">
+                            <span>${team}</span>
+                            <strong>${cnt} (${pct}%)</strong>
+                        </div>
+                        <div class="bar-outer">
+                            <div class="bar-fill" style="width: ${pct}%; background: linear-gradient(90deg, #f59e0b, #ef4444);"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p style="color:var(--text-secondary); font-size:13px;">No team data recorded.</p>';
+        }
+
+        // ====================================================
+        // MODALS & ACTIONS
+        // ====================================================
+        function viewRegistrationModal(regId) {
+            const reg = registrations.find(r => r.registrationId === regId);
+            if (!reg) return;
+
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <div style="width: 50px; height: 50px; margin: 0 auto 10px; background: rgba(0,255,65,0.15); border: 2px solid var(--primary-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary-green);">
+                        <i class="fas fa-id-card"></i>
+                    </div>
+                    <h2 style="font-family: 'Space Grotesk', sans-serif; color: #fff; font-size: 20px;">PARTICIPANT DOSSIER</h2>
+                    <p style="font-size: 12px; color: var(--accent-blue);">${reg.registrationId}</p>
+                </div>
+
+                <div style="background: rgba(10, 14, 39, 0.6); padding: 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); font-size: 13px; line-height: 1.8;">
+                    <p><strong>Full Name:</strong> ${escapeHtml(reg.fullname)}</p>
+                    <p><strong>Email Address:</strong> ${escapeHtml(reg.email)}</p>
+                    <p><strong>Phone Number:</strong> ${escapeHtml(reg.phone)}</p>
+                    <p><strong>College / Institution:</strong> ${escapeHtml(reg.college)}</p>
+                    <p><strong>Year of Study:</strong> ${escapeHtml(reg.year)}</p>
+                    <p><strong>Chosen Innovation Track:</strong> <span style="color: var(--primary-green); font-weight: 700;">${escapeHtml(reg.track)}</span></p>
+                    <p><strong>Team Composition:</strong> ${escapeHtml(reg.teamsize)}</p>
+                    ${reg.teamMembers ? `<p><strong>Team Members:</strong> <span style="color: var(--accent-blue);">${escapeHtml(reg.teamMembers)}</span></p>` : ''}
+                    <p><strong>Payment Channel:</strong> ${escapeHtml((reg.paymentMethod || 'UPI').toUpperCase())}</p>
+                    <p><strong>Total Fee Cleared:</strong> <span style="color: var(--accent-blue); font-weight:700;">₹${reg.amount || 300}</span></p>
+                    <p><strong>Bank UTR / Ref ID:</strong> <code>${reg.utrNumber || reg.transactionId || 'CONFIRMED'}</code></p>
+                    <p><strong>Status:</strong> <span class="status-badge status-confirmed">${reg.status || 'Confirmed'}</span></p>
+                    <p><strong>Registered On:</strong> ${reg.timestamp || 'N/A'}</p>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn-tool btn-tool-green" style="flex: 1; justify-content: center;" onclick="printSingleTicket('${reg.registrationId}')">
+                        <i class="fas fa-print"></i> Print Official E-Pass
+                    </button>
+                    <button class="btn-tool btn-tool-purple" onclick="closeDetailsModal()">Close</button>
+                </div>
+            `;
+
+            document.getElementById('detailsModal').classList.add('active');
+        }
+
+        function viewReceiptModal(regId) {
+            const reg = registrations.find(r => r.registrationId === regId);
+            if (!reg) return;
+
+            const modalContent = document.getElementById('modalContent');
+            const txnId = reg.transactionId || ('TXN-SMARTX8-' + (reg.registrationId ? reg.registrationId.slice(-6) : '4829'));
+            const utr = reg.utrNumber || reg.paymentRef || 'UTR' + Math.floor(400000000000 + Math.random() * 599999999999);
+
+            modalContent.innerHTML = `
+                <div style="text-align: center; border-bottom: 2px dashed rgba(255,255,255,0.15); padding-bottom: 16px; margin-bottom: 16px;">
+                    <div style="font-size: 28px; color: var(--primary-green); margin-bottom: 6px;">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+                    <h2 style="font-family: 'Space Grotesk', sans-serif; color: #fff; font-size: 18px;">OFFICIAL PAYMENT RECEIPT</h2>
+                    <p style="font-size: 12px; color: var(--text-secondary);">N.S.N. College of Engineering and Technology</p>
+                    <p style="font-size: 11px; color: var(--primary-green); font-weight:700;">PAYMENT VERIFIED & CLEARED</p>
+                </div>
+
+                <div style="font-size: 13px; line-height: 2;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-secondary);">Registration ID:</span>
+                        <strong style="color:var(--accent-blue);">${reg.registrationId}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-secondary);">Transaction ID:</span>
+                        <code>${txnId}</code>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-secondary);">Bank UTR Ref:</span>
+                        <code style="color:var(--primary-green);">${utr}</code>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-secondary);">Paid By:</span>
+                        <strong>${escapeHtml(reg.fullname)}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-secondary);">Channel:</span>
+                        <strong style="text-transform:uppercase;">${reg.paymentMethod || 'UPI'}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
+                        <span style="font-size: 15px; font-weight:700;">Total Amount Paid:</span>
+                        <span style="font-size: 18px; font-weight:800; color:var(--primary-green);">₹${reg.amount || 300}</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px; text-align: center;">
+                    <button class="btn-tool btn-tool-green" style="width: 100%; justify-content: center;" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print Official Receipt
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('detailsModal').classList.add('active');
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').classList.remove('active');
+        }
+
+        function updateAdminModalAmount() {
+            const teamEl = document.getElementById('adminFormTeamSize');
+            const amtEl = document.getElementById('adminFormAmount');
+            if (!teamEl || !amtEl) return;
+            const val = teamEl.value || 'Individual';
+            let count = 1;
+            if (val.includes('2')) count = 2;
+            else if (val.includes('3')) count = 3;
+            else if (val.includes('4')) count = 4;
+            amtEl.value = count * 300;
+        }
+
+        function openRegistrationFormModal(regId = null) {
+            const existing = regId ? registrations.find(r => r.registrationId === regId) : null;
+            const isEdit = Boolean(existing);
+            const generatedId = isEdit ? existing.registrationId : ('SMARTX8-2026-REG-' + Math.floor(10000 + Math.random() * 90000));
+
+            const tracks = [
+                'Agentic AI',
+                'Generative AI',
+                'AI Software',
+                'Data Intelligence',
+                'Smart Digital',
+                'EdTech',
+                'Climate Tech',
+                'Open Innovation'
+            ];
+            const years = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'PG / Other'];
+            const teamSizes = ['Individual', '2 Members', '3 Members', '4 Members'];
+            const payMethods = ['upi', 'card', 'netbanking', 'cash'];
+            const statuses = ['Confirmed', 'Pending Verification', 'Verified'];
+
+            const currentTrack = (existing && existing.track) || 'Agentic AI';
+            const currentYear = (existing && existing.year) || '3rd Year';
+            const currentTeam = (existing && existing.teamsize) || 'Individual';
+            const currentMethod = (existing && existing.paymentMethod) || 'upi';
+            const currentStatus = (existing && existing.status) || 'Confirmed';
+
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = `
+                <div style="margin-bottom: 18px;">
+                    <h2 style="font-family: 'Space Grotesk', sans-serif; color: var(--primary-green); font-size: 20px;">
+                        <i class="fas ${isEdit ? 'fa-pen-to-square' : 'fa-user-plus'}"></i>
+                        ${isEdit ? 'EDIT REGISTRATION DETAILS' : 'ADD REGISTRATION TO FIREBASE'}
+                    </h2>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+                        Saves registration details to Firebase Firestore (<code>registrations/${escapeHtml(generatedId)}</code>).
+                    </p>
+                </div>
+
+                <form id="adminRegistrationForm" onsubmit="saveAdminRegistrationForm(event)" style="display: grid; gap: 12px;">
+                    <input type="hidden" id="adminFormMode" value="${isEdit ? 'edit' : 'add'}">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="filter-group">
+                            <label>Registration ID</label>
+                            <input type="text" id="adminFormRegId" value="${escapeHtml(generatedId)}" ${isEdit ? 'readonly' : 'required'}>
+                        </div>
+                        <div class="filter-group">
+                            <label>Status</label>
+                            <select id="adminFormStatus">
+                                ${statuses.map(s => `<option value="${s}" ${s === currentStatus ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="filter-group">
+                            <label>Full Name *</label>
+                            <input type="text" id="adminFormName" required value="${escapeHtml((existing && existing.fullname) || '')}" placeholder="Lead participant name">
+                        </div>
+                        <div class="filter-group">
+                            <label>Email *</label>
+                            <input type="email" id="adminFormEmail" required value="${escapeHtml((existing && existing.email) || '')}" placeholder="participant@email.com">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="filter-group">
+                            <label>Phone *</label>
+                            <input type="text" id="adminFormPhone" required value="${escapeHtml((existing && existing.phone) || '')}" placeholder="+91 9876543210">
+                        </div>
+                        <div class="filter-group">
+                            <label>College / Institution *</label>
+                            <input type="text" id="adminFormCollege" required value="${escapeHtml((existing && existing.college) || '')}" placeholder="College name">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="filter-group">
+                            <label>Year of Study</label>
+                            <select id="adminFormYear">
+                                ${years.map(y => `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Innovation Track</label>
+                            <select id="adminFormTrack">
+                                ${tracks.map(t => `<option value="${t}" ${t === currentTrack ? 'selected' : ''}>${t}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="filter-group">
+                            <label>Team Size</label>
+                            <select id="adminFormTeamSize" onchange="updateAdminModalAmount()">
+                                ${teamSizes.map(ts => `<option value="${ts}" ${ts === currentTeam ? 'selected' : ''}>${ts}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Amount Paid (₹)</label>
+                            <input type="number" id="adminFormAmount" min="0" required value="${Number(existing && existing.amount) || 300}">
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Team Members (Optional)</label>
+                        <input type="text" id="adminFormTeamMembers" value="${escapeHtml((existing && existing.teamMembers) || '')}" placeholder="Member names (comma-separated)">
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="filter-group">
+                            <label>Payment Method</label>
+                            <select id="adminFormPayMethod">
+                                ${payMethods.map(pm => `<option value="${pm}" ${pm === currentMethod ? 'selected' : ''}>${pm.toUpperCase()}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>UTR / Payment Reference</label>
+                            <input type="text" id="adminFormUtr" value="${escapeHtml((existing && existing.utrNumber) || '')}" placeholder="12-digit UTR or Auth Ref">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 8px;">
+                        <button type="submit" id="adminSaveRegBtn" class="btn-tool btn-tool-green" style="flex: 1; justify-content: center;">
+                            <i class="fas fa-cloud-arrow-up"></i> Save to Firebase
+                        </button>
+                        <button type="button" class="btn-tool btn-tool-purple" onclick="closeDetailsModal()">Cancel</button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('detailsModal').classList.add('active');
+        }
+
+        async function saveAdminRegistrationForm(event) {
+            event.preventDefault();
+            const btn = document.getElementById('adminSaveRegBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving to Firebase...';
+            }
+
+            const regId = document.getElementById('adminFormRegId').value.trim();
+            const existing = registrations.find(r => r.registrationId === regId);
+            const status = document.getElementById('adminFormStatus').value;
+            const paymentMethod = document.getElementById('adminFormPayMethod').value;
+            const nowStr = new Date().toLocaleString();
+
+            const record = {
+                registrationId: regId,
+                fullname: document.getElementById('adminFormName').value.trim(),
+                email: document.getElementById('adminFormEmail').value.trim(),
+                phone: document.getElementById('adminFormPhone').value.trim(),
+                college: document.getElementById('adminFormCollege').value.trim(),
+                year: document.getElementById('adminFormYear').value,
+                track: document.getElementById('adminFormTrack').value,
+                teamsize: document.getElementById('adminFormTeamSize').value,
+                teamMembers: document.getElementById('adminFormTeamMembers').value.trim(),
+                amount: Number(document.getElementById('adminFormAmount').value) || 300,
+                paymentMethod: paymentMethod,
+                utrNumber: document.getElementById('adminFormUtr').value.trim(),
+                transactionId: (existing && existing.transactionId) || (`TXN-${paymentMethod.toUpperCase()}-${Date.now().toString().slice(-6)}`),
+                status: status,
+                timestamp: (existing && existing.timestamp) || nowStr,
+                confirmedAt: (status === 'Confirmed' || status === 'Verified') ? ((existing && existing.confirmedAt) || nowStr) : undefined
+            };
+
+            if (window.SmartXBackend && typeof SmartXBackend.saveOrUpdateAsync === 'function') {
+                const res = await SmartXBackend.saveOrUpdateAsync(record);
+                loadRegistrationsData();
+                renderAllDashboardViews();
+                closeDetailsModal();
+
+                if (res && res.cloudSaved) {
+                    updateFirebaseSyncBadge('connected', 'smartx8-2027');
+                    showToast(`Stored "${record.fullname}" (${record.registrationId}) in Firebase!`);
+                } else {
+                    updateFirebaseSyncBadge('error', res && res.cloudError);
+                    showToast(`Saved locally. Firebase error: ${(res && res.cloudError) || 'Check Firestore rules'}`);
+                }
+            } else {
+                const idx = registrations.findIndex(r => r.registrationId === regId);
+                if (idx >= 0) registrations[idx] = record;
+                else registrations.unshift(record);
+                localStorage.setItem('hackathonRegistrations', JSON.stringify(registrations));
+                renderAllDashboardViews();
+                closeDetailsModal();
+                showToast(`Saved "${record.fullname}" locally.`);
+            }
+        }
+
+        async function storeAllRegistrationsInFirebase() {
+            if (!window.SmartXBackend || typeof SmartXBackend.pushAllToCloud !== 'function') {
+                showToast('Firebase backend is not available.');
+                return;
+            }
+
+            if (registrations.length === 0) {
+                showToast('No registration records on the admin page to store.');
+                return;
+            }
+
+            const result = await SmartXBackend.pushAllToCloud(registrations);
+            if (result && result.success) {
+                updateFirebaseSyncBadge('connected', 'smartx8-2027');
+                showToast(`Stored ${result.count} registration record(s) in Firebase Firestore!`);
+            } else {
+                updateFirebaseSyncBadge('error', result && result.error);
+                showToast(`Firebase store failed: ${(result && result.error) || 'Check Firestore rules'}`);
+            }
+        }
+
+        function verifyRegistrationPayment(regId) {
+            if (window.SmartXBackend) {
+                const reg = SmartXBackend.getAll(false).registrations.find(r => r.registrationId === regId);
+                const utr = reg ? String(reg.utrNumber || '').trim() : '';
+                const duplicateUtr = reg && /^\d{12}$/.test(utr) &&
+                    SmartXBackend.getAll(false).registrations.some(r =>
+                        r.registrationId !== regId &&
+                        String(r.utrNumber || '').trim() === utr
+                    );
+
+                if (!/^\d{12}$/.test(utr) || duplicateUtr) {
+                    showToast('Payment not confirmed: 12-digit transfer ID is invalid or already used.');
+                    loadRegistrationsData();
+                    renderAllDashboardViews();
+                    return;
+                }
+                if (!SmartXBackend.verifyPayment(regId)) {
+                    showToast('Payment not confirmed: duplicate or invalid transfer ID.');
+                }
+            } else {
+                const index = registrations.findIndex(r => r.registrationId === regId);
+                if (index !== -1) {
+                    const utr = String(registrations[index].utrNumber || '').trim();
+                    const duplicateUtr = /^\d{12}$/.test(utr) && registrations.some((r, i) =>
+                        i !== index && String(r.utrNumber || '').trim() === utr
+                    );
+                    if (!/^\d{12}$/.test(utr) || duplicateUtr) {
+                        showToast('Payment not confirmed: 12-digit transfer ID is invalid or already used.');
+                        loadRegistrationsData();
+                        renderAllDashboardViews();
+                        return;
+                    }
+                    registrations[index].status = 'Confirmed';
+                    registrations[index].verifiedAt = new Date().toLocaleString();
+                    localStorage.setItem('hackathonRegistrations', JSON.stringify(registrations));
+                }
+            }
+            loadRegistrationsData();
+            renderAllDashboardViews();
+            showToast(`Payment for ${regId} verified & cleared!`);
+        }
+
+        function deleteRegistration(regId) {
+            if (!regId) {
+                showToast('Registration ID not specified.');
+                return;
+            }
+
+            const reg = registrations.find(r => r.registrationId === regId);
+            const participantName = reg ? reg.fullname : regId;
+
+            if (confirm(`Are you sure you want to permanently delete registration for "${participantName}" (${regId})?`)) {
+                let removedCount = 1;
+                if (window.SmartXBackend) {
+                    const result = SmartXBackend.deleteRegistration(regId);
+                    removedCount = result.removedCount || 1;
+                } else {
+                    registrations = registrations.filter(r => r.registrationId !== regId);
+                    localStorage.setItem('hackathonRegistrations', JSON.stringify(registrations));
+                }
+
+                loadRegistrationsData();
+                updateStatistics();
+                filterRegistrations();
+                renderPaymentsTable(registrations);
+                renderAnalytics(registrations);
+                showToast(`Deleted ${participantName} (${regId}) from records.`);
+            }
+        }
+
+        function clearAllRegistrations() {
+            if (confirm('CAUTION: Are you sure you want to delete ALL registrations? This cannot be undone!')) {
+                if (window.SmartXBackend) {
+                    SmartXBackend.clearAll();
+                } else {
+                    localStorage.setItem('hackathonRegistrations', JSON.stringify([]));
+                }
+                registrations = [];
+                updateStatistics();
+                filterRegistrations();
+                renderPaymentsTable(registrations);
+                renderAnalytics(registrations);
+                showToast('All registration records permanently cleared.');
+            }
+        }
+
+        function seedSampleRecords() {
+            if (window.SmartXBackend) {
+                registrations = SmartXBackend.seedSampleData();
+            } else {
+                const sampleData = getInitialSampleData();
+                localStorage.setItem('hackathonRegistrations', JSON.stringify(sampleData));
+                registrations = sampleData;
+            }
+            updateStatistics();
+            filterRegistrations();
+            renderPaymentsTable(registrations);
+            renderAnalytics(registrations);
+            showToast('Sample verified participant records loaded!');
+        }
+
+        // ====================================================
+        // EXPORT & PRINT
+        // ====================================================
+        function exportRegistrationsCSV() {
+            if (registrations.length === 0) {
+                alert('No registrations available to export.');
+                return;
+            }
+
+            const headers = ['Reg ID', 'Full Name', 'Email', 'Phone', 'College', 'Year', 'Track', 'Team Size', 'Amount (INR)', 'Payment Method', 'UTR Number', 'Status', 'Registered At'];
+            const rows = registrations.map(r => [
+                r.registrationId || '',
+                r.fullname || '',
+                r.email || '',
+                r.phone || '',
+                r.college || '',
+                r.year || '',
+                r.track || '',
+                r.teamsize || '',
+                r.amount || 300,
+                (r.paymentMethod || 'upi').toUpperCase(),
+                r.utrNumber || '',
+                r.status || 'Confirmed',
+                r.timestamp || ''
+            ]);
+
+            let csv = headers.join(',') + '\n';
+            rows.forEach(row => {
+                csv += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SMARTX8_Registrations_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            showToast('Registrations exported to CSV!');
+        }
+
+        function exportPaymentsCSV() {
+            if (registrations.length === 0) {
+                alert('No payments on record to export.');
+                return;
+            }
+
+            const headers = ['Transaction ID', 'Registration ID', 'Participant Name', 'Amount (INR)', 'Payment Method', 'UTR Ref Number', 'Gateway Status', 'Timestamp'];
+            const rows = registrations.map(r => [
+                r.transactionId || ('TXN-' + (r.registrationId ? r.registrationId.slice(-6) : '842')),
+                r.registrationId || '',
+                r.fullname || '',
+                r.amount || 300,
+                (r.paymentMethod || 'upi').toUpperCase(),
+                r.utrNumber || '',
+                r.status || 'Confirmed',
+                r.timestamp || ''
+            ]);
+
+            let csv = headers.join(',') + '\n';
+            rows.forEach(row => {
+                csv += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SMARTX8_Payments_Ledger_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            showToast('Payment ledger exported to CSV!');
+        }
+
+        function printSingleTicket(regId) {
+            const reg = registrations.find(r => r.registrationId === regId);
+            if (!reg) return;
+            const utr = String(reg.utrNumber || '').trim();
+            const duplicateUtr = /^\d{12}$/.test(utr) && registrations.some(r =>
+                r.registrationId !== regId &&
+                String(r.utrNumber || '').trim() === utr
+            );
+            if (!/^\d{12}$/.test(utr) ||
+                duplicateUtr ||
+                (reg.status !== 'Confirmed' && reg.status !== 'Verified')) {
+                showToast('E-Pass blocked: entered 12-digit transfer ID is invalid or already used.');
+                return;
+            }
+
+            const printWindow = window.open('', '_blank');
+            const ticketHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>SMART X 8 Official E-Pass - ${escapeHtml(reg.registrationId || '')}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #111; margin: 40px; }
+                        .ticket-box { max-width: 600px; margin: 0 auto; border: 3px solid #00ff41; border-radius: 16px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+                        .header { text-align: center; border-bottom: 2px solid #00ff41; padding-bottom: 20px; }
+                        .header h1 { margin: 0; color: #0a0e27; font-size: 24px; }
+                        .badge { display: inline-block; background: #22c55e; color: #fff; font-weight: bold; padding: 6px 16px; border-radius: 20px; margin-top: 10px; font-size: 13px; }
+                        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 24px 0; font-size: 14px; }
+                        .footer { border-top: 1px dashed #ccc; padding-top: 15px; text-align: center; font-size: 12px; color: #666; }
+                    </style>
+                </head>
+                <body>
+                    <div class="ticket-box">
+                        <div class="header">
+                            <h1>SMART X 8 HACKATHON</h1>
+                            <p style="margin: 5px 0; color: #555;">N.S.N. College of Engineering & Technology, Karur</p>
+                            <span class="badge">OFFICIAL VERIFIED ADMISSION PASS</span>
+                        </div>
+                        <div class="grid">
+                            <div><strong>Pass ID:</strong> ${escapeHtml(reg.registrationId || '')}</div>
+                            <div><strong>Date:</strong> Oct 10, 2026 (9:30 AM)</div>
+                            <div><strong>Participant:</strong> ${escapeHtml(reg.fullname || '')}</div>
+                            <div><strong>College:</strong> ${escapeHtml(reg.college || '')}</div>
+                            <div><strong>Track:</strong> ${escapeHtml(reg.track || '')}</div>
+                            <div><strong>Team Size:</strong> ${escapeHtml(reg.teamsize || '')}</div>
+                            <div><strong>Payment Fee:</strong> ₹${reg.amount || 300} (CLEARED)</div>
+                            <div><strong>Bank UTR:</strong> ${escapeHtml(reg.utrNumber || 'VERIFIED')}</div>
+                        </div>
+                        <div class="footer">
+                            <p>Venue: NSN CET Campus Auditorium, Karur-Madurai NH-7, Karur.</p>
+                            <p>Please present this digital pass or a printout at the registration desk on Oct 10, 2026.</p>
+                        </div>
+                    </div>
+                ` + '<' + '/body>' + '\n' + '<' + '/html>';
+
+            printWindow.document.write(ticketHtml);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); }, 500);
+        }
+
+        // ====================================================
+        // PASSWORD CHANGE HANDLER
+        // ====================================================
+        function openSecuritySettingsModal() {
+            switchTab('settings', document.querySelectorAll('.tab-btn')[3]);
+        }
+
+        function handlePasswordChange(e) {
+            e.preventDefault();
+            const current = document.getElementById('currentPassInput').value;
+            const newP = document.getElementById('newPassInput').value;
+            const confirmP = document.getElementById('confirmPassInput').value;
+
+            const isCurrentValid = window.SmartXBackend ? SmartXBackend.validatePassword(current) : (current === getStoredAdminPassword());
+            if (!isCurrentValid) {
+                alert('Current master password does not match!');
+                return;
+            }
+            if (newP !== confirmP) {
+                alert('New password and confirmation do not match!');
+                return;
+            }
+            if (newP.length < 6) {
+                alert('Password must be at least 6 characters long!');
+                return;
+            }
+
+            if (window.SmartXBackend) {
+                SmartXBackend.setStoredPassword(newP);
+            } else {
+                localStorage.setItem('smartx8_admin_password', newP);
+            }
+
+            document.getElementById('currentPassInput').value = '';
+            document.getElementById('newPassInput').value = '';
+            document.getElementById('confirmPassInput').value = '';
+            showToast('Master Password successfully updated!');
+        }
+
+        // ====================================================
+        // UTILITIES
+        // ====================================================
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            if (btn) btn.classList.add('active');
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsgText').textContent = text;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function logoutAdmin() {
+            if (window.SmartXBackend) {
+                SmartXBackend.logout();
+            } else {
+                try { sessionStorage.removeItem('smartx8_admin_authenticated'); } catch (e) { }
+                try { localStorage.removeItem('smartx8_admin_session'); } catch (e) { }
+                window.location.replace('admin-login.html');
+            }
+        }
+
+        function checkAdminSessionFallback() {
+            try {
+                if (sessionStorage.getItem('smartx8_admin_authenticated') === 'true') return true;
+            } catch (e) { }
+            try {
+                const raw = localStorage.getItem('smartx8_admin_session');
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                return Boolean(parsed && parsed.authenticated === true && Number(parsed.expiresAt) > Date.now());
+            } catch (e) { }
+            return false;
+        }
+
+        // Protect direct visits to the dashboard before loading registration data.
+        const isAuth = window.SmartXBackend ? SmartXBackend.isAuthenticated() : checkAdminSessionFallback();
+        if (!isAuth) {
+            window.location.replace('admin-login.html');
+        } else {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initDashboard);
+            } else {
+                initDashboard();
+            }
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    const stillAuth = window.SmartXBackend ? SmartXBackend.isAuthenticated() : checkAdminSessionFallback();
+                    if (!stillAuth) {
+                        window.location.replace('admin-login.html');
+                    }
+                }
+            });
+            window.addEventListener('storage', (event) => {
+                if (event.key === 'hackathonRegistrations') {
+                    loadRegistrationsData();
+                    renderAllDashboardViews();
+                    showToast('Registration and payment updates synchronized!');
+                } else if (event.key === 'smartx8_admin_session' && !event.newValue) {
+                    window.location.replace('admin-login.html');
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
